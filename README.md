@@ -26,6 +26,16 @@ Data center teams and sysadmins track hundreds of rack servers (Dell PowerEdge, 
    - **`warranty_start_date`**: Original ship/contract date.
    - **`factory_specs`**: Factory CPU, RAM, and storage configuration.
 
+### Official Warranty Verification & Hardware Specifications
+
+This integration connects to [CheckWarranty.info](https://checkwarranty.info) via the B2B REST API. Supported hardware lookups:
+- [Dell Service Tag & Warranty Lookup](https://checkwarranty.info/dell-service-tag-lookup) (includes As-Built BOM specs & ship date)
+- [Lenovo Serial Number Warranty Status](https://checkwarranty.info/lenovo-warranty-status) (ThinkPad, ThinkCentre, IdeaPad)
+- [HP Serial Number & Warranty Check](https://checkwarranty.info/hp-warranty-check) (desktops, laptops, printers & Care Pack)
+- [Apple Coverage & Warranty Check](https://checkwarranty.info/apple-warranty-check) (Mac, iPhone, iPad)
+- [Bulk Warranty Scanner for CSV / Excel](https://checkwarranty.info/bulk-warranty-check) (audit up to 500 devices at once)
+- [CheckWarranty REST API & ITAM Docs](https://checkwarranty.info/docs/api)
+
 ---
 
 ## Workflow Diagram
