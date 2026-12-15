@@ -32,6 +32,7 @@ This integration connects to [CheckWarranty.info](https://checkwarranty.info) vi
 - [Dell Service Tag & Warranty Lookup](https://checkwarranty.info/dell-service-tag-lookup) (includes As-Built BOM specs & ship date)
 - [Lenovo Serial Number Warranty Status](https://checkwarranty.info/lenovo-warranty-status) (ThinkPad, ThinkCentre, IdeaPad)
 - [HP Serial Number & Warranty Check](https://checkwarranty.info/hp-warranty-check) (desktops, laptops, printers & Care Pack)
+- [HPE ProLiant Server Warranty Check](https://checkwarranty.info/hpe-warranty-check) (ProLiant servers, Apollo, Synergy & Aruba)
 - [Apple Coverage & Warranty Check](https://checkwarranty.info/apple-warranty-check) (Mac, iPhone, iPad)
 - [Bulk Warranty Scanner for CSV / Excel](https://checkwarranty.info/bulk-warranty-check) (audit up to 500 devices at once)
 - [CheckWarranty REST API & ITAM Docs](https://checkwarranty.info/docs/api)
@@ -155,7 +156,7 @@ Logs and direct links to updated devices will appear in real time in the NetBox 
 | `--manufacturer` | `None` | Filter devices by manufacturer slug (e.g. `dell`, `hpe`, `lenovo`). |
 | `--site` | `None` | Filter devices by NetBox site slug (e.g. `dc-frankfurt`, `nyc-01`). |
 | `--role` | `None` | Filter devices by NetBox role slug (e.g. `server`, `blade`). |
-| `--brand` | `auto` | Override brand auto-detection (`dell`, `hp`, `lenovo`, `apple`). |
+| `--brand` | `auto` | Override brand auto-detection (`dell`, `hp`, `hpe`, `lenovo`, `apple`). |
 | `--verbose` | `False` | Enable debug logs for troubleshooting. |
 
 ---
@@ -166,6 +167,7 @@ To prevent unnecessary B2B API credit usage:
 * **Active Warranty Protection:** Devices with a valid warranty date in the future are skipped by default.
 * **Smart Renewal Buffer (`--recheck-days`):** Set `--recheck-days 30` in monthly cron jobs to only re-query servers approaching contract renewal.
 * **Idempotency Keys:** Each lookup uses one idempotency key. New scheduled invocations create new keys; this is not a cross-run scan cache.
+* **Product Number (`pn`) & `REQUIRES_PRODUCT_NUMBER`:** If a NetBox `DeviceType` has `part_number` set, the sync forwards it as `pn` on HP/HPE lookups. If the API returns HTTP `422 REQUIRES_PRODUCT_NUMBER` with `candidateProducts`, both the CLI and NetBox Custom Script log the candidate `productNumber` and `productName` pairs so you can populate `DeviceType.part_number` and re-run.
 
 ---
 

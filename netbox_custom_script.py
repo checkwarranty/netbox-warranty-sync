@@ -14,7 +14,7 @@ Features:
 import os
 import uuid
 import json
-import time
+import re
 import urllib.request
 import urllib.error
 from datetime import datetime, date
@@ -62,7 +62,7 @@ class CheckWarrantySyncScript(Script):
             description="Filter devices by manufacturer (Leave empty for Dell, HPE, Lenovo, Apple)"
         )
 
-    def _query_checkwarranty(self, base_url: str, api_key: str, serial: str, brand: str = None):
+    def _query_checkwarranty(self, base_url: str, api_key: str, serial: str, brand: str = None, pn: str = None):
         headers = {
             "X-API-Key": api_key.strip(),
             "Accept": "application/json",
@@ -74,6 +74,9 @@ class CheckWarrantySyncScript(Script):
         payload = {"serialNumber": serial}
         if brand:
             payload["brand"] = brand
+        clean_pn = pn.strip() if isinstance(pn, str) and pn.strip() else None
+        if clean_pn and brand in ("hp", "hpe", None):
+            payload["pn"] = clean_pn
 
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(url, data=body, headers=headers, method="POST")
@@ -87,6 +90,17 @@ class CheckWarrantySyncScript(Script):
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
+            if e.code == 422:
+                try:
+                    problem = json.loads(e.read().decode("utf-8") or "{}")
+                except Exception:
+                    problem = {}
+                candidates = problem.get("candidateProducts") if isinstance(problem.get("candidateProducts"), list) else []
+                if str(problem.get("error") or "").upper() == "REQUIRES_PRODUCT_NUMBER" or candidates:
+                    return {
+                        "status": "requires_product_number",
+                        "candidateProducts": candidates,
+                    }
             self.log_warning(f"CheckWarranty HTTP {e.code} for serial {serial}")
             return None
         except Exception as e:
@@ -108,8 +122,16 @@ class CheckWarrantySyncScript(Script):
                     res = json.loads(resp.read().decode("utf-8"))
                     if res.get("status") in ("completed", "partial"):
                         items = res.get("items", [])
-                        return items[0] if items else None
+                        if items and isinstance(items[0], dict):
+                            item = items[0]
+                            if item.get("status") == "failed" and isinstance(item.get("candidateProducts"), list) and item["candidateProducts"]:
+                                return {"status": "requires_product_number", "candidateProducts": item["candidateProducts"]}
+                            return item
+                        return None
                     if res.get("status") in ("failed", "error", "not_found"):
+                        items = res.get("items", [])
+                        if items and isinstance(items[0], dict) and isinstance(items[0].get("candidateProducts"), list) and items[0]["candidateProducts"]:
+                            return {"status": "requires_product_number", "candidateProducts": items[0]["candidateProducts"]}
                         return res
             except Exception:
                 continue
@@ -165,21 +187,38 @@ class CheckWarrantySyncScript(Script):
                     pass
 
             mfg_name = dev.device_type.manufacturer.name.lower() if dev.device_type and dev.device_type.manufacturer else ""
+            model_name = (dev.device_type.model or "").lower() if dev.device_type else ""
+            combined = f"{mfg_name} {model_name}".strip()
             brand = None
-            if "dell" in mfg_name:
+            if "dell" in combined or "poweredge" in combined:
                 brand = "dell"
-            elif any(k in mfg_name for k in ("hp", "hpe", "hewlett")):
+            elif re.search(r"\b(hpe|hewlett[\s-]packard[\s-]+enterprise|proliant|apollo|synergy|nimble|alletra|aruba)\b", combined):
+                brand = "hpe"
+            elif re.search(r"\b(hp|hewlett|elitebook|probook|zbook)\b", combined):
                 brand = "hp"
-            elif any(k in mfg_name for k in ("lenovo", "ibm")):
+            elif any(k in combined for k in ("lenovo", "ibm", "thinksystem", "thinkserver")):
                 brand = "lenovo"
-            elif "apple" in mfg_name:
+            elif "apple" in combined:
                 brand = "apple"
 
+            pn = (getattr(dev.device_type, "part_number", "") or "").strip() or None if dev.device_type else None
             self.log_info(f"Looking up {dev.name or dev.serial} ({dev.serial})...")
             if plan_only:
                 self.log_info(f"[PLAN] {dev.name}: lookup required; no API request sent")
                 continue
-            res = self._query_checkwarranty(api_url, api_key, serial, brand)
+            res = self._query_checkwarranty(api_url, api_key, serial, brand, pn=pn) if pn else self._query_checkwarranty(api_url, api_key, serial, brand)
+
+            if res and res.get("status") == "requires_product_number":
+                candidates = res.get("candidateProducts") or []
+                hint = ", ".join(
+                    f"{c.get('productNumber')} ({c.get('productName')})"
+                    for c in candidates if isinstance(c, dict) and c.get("productNumber")
+                ) or "none returned"
+                self.log_warning(
+                    f"Device {serial} requires Product Number (pn). Candidates: {hint}. "
+                    "Set DeviceType.part_number to the matching productNumber and re-run."
+                )
+                continue
 
             if not res or res.get("status") == "not_found":
                 self.log_warning(f"Device {serial} not found in vendor database.")
