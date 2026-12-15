@@ -68,7 +68,7 @@ class CheckWarrantySyncScript(Script):
             "Accept": "application/json",
             "Content-Type": "application/json",
             "Idempotency-Key": str(uuid.uuid4()),
-            "User-Agent": "CheckWarranty-NetBox-Script/1.0",
+            "User-Agent": "CheckWarranty-NetBox-Script/1.1.0",
         }
         url = f"{base_url.rstrip('/')}/devices/lookup" if brand else f"{base_url.rstrip('/')}/devices/auto-detect"
         payload = {"serialNumber": serial}
@@ -111,7 +111,7 @@ class CheckWarrantySyncScript(Script):
         headers = {
             "X-API-Key": api_key.strip(),
             "Accept": "application/json",
-            "User-Agent": "CheckWarranty-NetBox-Script/1.0",
+            "User-Agent": "CheckWarranty-NetBox-Script/1.1.0",
         }
         url = f"{base_url.rstrip('/')}/devices/scans/{batch_id}"
         req = urllib.request.Request(url, headers=headers, method="GET")

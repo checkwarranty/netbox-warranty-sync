@@ -153,7 +153,7 @@ class NetBoxClient:
             "Authorization": ("Bearer " if api_token.strip().startswith("nbt_") else "Token ") + api_token.strip(),
             "Accept": "application/json",
             "Content-Type": "application/json",
-            "User-Agent": "CheckWarranty-NetBox-Sync/1.0",
+            "User-Agent": "CheckWarranty-NetBox-Sync/1.1.0",
         }
 
     def _request(self, method: str, path: str, data: Optional[Dict[str, Any]] = None, params: Optional[Dict[str, Any]] = None) -> Any:
@@ -249,7 +249,7 @@ class CheckWarrantyClient:
             "X-API-Key": api_key,
             "Accept": "application/json",
             "Content-Type": "application/json",
-            "User-Agent": "CheckWarranty-NetBox-Sync/1.0",
+            "User-Agent": "CheckWarranty-NetBox-Sync/1.1.0",
         }
 
     def _request(self, method: str, path: str, data: Optional[Dict[str, Any]] = None, extra_headers: Optional[Dict[str, str]] = None) -> Any:
